@@ -1,11 +1,22 @@
-version: '3.8'
-
 x-api-common: &api-common
   build: ./api
+  restart: unless-stopped
+  networks:
+    - backend
+  healthcheck:
+    test:
+      - CMD
+      - node
+      - -e
+      - fetch('http://127.0.0.1:9000/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))
+    interval: 5s
+    timeout: 2s
+    retries: 3
+    start_period: 5s
 
 services:
   nginx:
-    image: nginx:latest
+    image: nginx:1.28-alpine
     ports:
       - "3000:80"
     depends_on:
@@ -14,6 +25,9 @@ services:
       - api3
     volumes:
       - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    restart: unless-stopped
+    networks:
+      - backend
 
   api1:
     <<: *api-common
@@ -29,3 +43,8 @@ services:
     <<: *api-common
     environment:
       - SERVICE_NAME=api3
+
+networks:
+  backend:
+    driver: bridge
+    internal: true

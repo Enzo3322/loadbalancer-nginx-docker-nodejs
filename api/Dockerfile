@@ -1,7 +1,13 @@
-from node:22-alpine
+FROM node:22-alpine
 
-ADD . /app
+ENV NODE_ENV=production
 
 WORKDIR /app
 
-CMD npm start
+COPY --chown=node:node . .
+
+USER node
+
+EXPOSE 9000
+
+CMD ["node", "server.js"]
